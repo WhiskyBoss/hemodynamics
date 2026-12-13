@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>血流動力學實驗室｜Hemodynamics Lab</title>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--card2:#16233c;--ink:#e2e8f0;--muted:#94a3b8;--accent:#f87171;--accent2:#38bdf8;--ok:#4ade80;--warn:#fbbf24;--line:#334155}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.65}
+header{padding:28px 18px 10px;max-width:1080px;margin:auto}
+h1{margin:0 0 4px;font-size:clamp(1.6rem,5vw,2.4rem)}
+.sub{color:var(--muted);margin:0}
+main{max-width:1080px;margin:auto;padding:12px 18px 40px;display:grid;gap:16px}
+.disclaimer{background:#451a03;border:2px solid var(--warn);color:#fde68a;border-radius:12px;padding:14px 16px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.card h2{margin:0 0 10px;font-size:1.2rem}
+.card h3{margin:16px 0 6px;font-size:1.02rem;color:var(--accent2)}
+p{margin:6px 0}
+.muted{color:var(--muted);font-size:.92rem}
+.formula{background:var(--card2);border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;font-family:ui-monospace,Menlo,Consolas,monospace;overflow-x:auto;white-space:nowrap}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:repeat(3,1fr)}}
+label{display:block;margin:14px 0 2px;font-weight:600}
+label .val{color:var(--accent2);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent);height:32px}
+input[type=number]{width:110px;background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:1rem}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button{background:var(--card2);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:8px 14px;cursor:pointer;font-size:.95rem}
+button:hover,button:focus-visible{border-color:var(--accent2);outline:none}
+button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+@media(min-width:760px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.stat .n{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums}
+.stat .u{color:var(--muted);font-size:.8rem}
+canvas{width:100%;height:auto;display:block;background:#0b1220;border:1px solid var(--line);border-radius:10px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.88rem;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left}
+footer{max-width:1080px;margin:auto;padding:0 18px 36px;color:var(--muted);font-size:.92rem}
+.tag{display:inline-block;background:#7f1d1d;color:#fecaca;border-radius:6px;padding:1px 8px;font-size:.8rem;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+<h1>🫀 血流動力學實驗室</h1>
+<p class="sub">Hemodynamics Lab — 血壓、心輸出量、血管阻力與 Windkessel 波形模擬（教學模型）</p>
+</header>
+<main>
+<div class="disclaimer" role="alert">⚠️ 非醫療建議：本站僅供教育用途，非醫療建議，不能用於診斷或治療。所有數值皆為示意／教學模型簡化結果，不代表任何個人的真實生理狀態；身體不適請諮詢合格醫療專業人員。</div>
+
+<section class="card">
+<h2>1️⃣ 血壓基本量：收縮壓、舒張壓、脈壓與平均動脈壓</h2>
+<p>心臟收縮射血時動脈壓達到高峰（<strong>收縮壓 SBP</strong>），舒張期壓力降至低點（<strong>舒張壓 DBP</strong>）。兩者之差是<strong>脈壓（pulse pressure, PP）</strong>。由於一個心跳週期中舒張期較長，平均動脈壓（MAP）約落在 DBP 加上三分之一脈壓處——這是常用近似，實際 MAP 是壓力波形對時間的平均。</p>
+<p class="formula">PP = SBP − DBP　　MAP ≈ DBP + PP / 3</p>
+<div class="grid">
+<div>
+<label for="sbpIn">收縮壓 SBP（mmHg，示意輸入）</label>
+<input type="number" id="sbpIn" min="60" max="260" step="1" value="120">
+<label for="dbpIn">舒張壓 DBP（mmHg，示意輸入）</label>
+<input type="number" id="dbpIn" min="30" max="180" step="1" value="80">
+</div>
+<div class="stats" style="grid-template-columns:repeat(3,1fr)">
+<div class="stat"><div class="n" id="ppOut">–</div><div class="u">脈壓 PP (mmHg)</div></div>
+<div class="stat"><div class="n" id="mapOut">–</div><div class="u">平均動脈壓 MAP (mmHg)</div></div>
+<div class="stat"><div class="n" id="bpText">–</div><div class="u">血壓寫法 SBP/DBP</div></div>
+</div>
+</div>
+<p class="muted">試試 120/80：PP = 40，MAP ≈ 80 + 13.3 = 93.3 mmHg。本站不對任何輸入做健康判讀或分類建議。</p>
+</section>
+
+<section class="card">
+<h2>2️⃣ 核心迴路：MAP = 心輸出量 × 總周邊阻力</h2>
+<p>把體循環想成一條電路：壓力差 = 流量 × 阻力（歐姆定律的流體版）。心臟每分鐘打出的血量是<strong>心輸出量（cardiac output, CO）</strong>，等於心率乘以每搏輸出量；小動脈的收縮程度主要決定<strong>總周邊阻力（TPR）</strong>。</p>
+<p class="formula">CO = HR × SV　　MAP − CVP ≈ CO × TPR（教學模型忽略中心靜脈壓 CVP）</p>
+
+<h3>情境預設（示意值，非臨床情境判讀）</h3>
+<div class="btns" id="presetBtns">
+<button data-preset="normal">🧍 靜息（示意）</button>
+<button data-preset="exercise">🏃 運動（示意）</button>
+<button data-preset="vasoconstriction">🔴 血管收縮</button>
+<button data-preset="vasodilation">🔵 血管舒張</button>
+<button data-preset="stiff">🧱 動脈僵硬（順應性低）</button>
+<button data-preset="hemorrhage">🩸 失血示意</button>
+<button data-preset="fluid">💧 輸液示意</button>
+</div>
+<p id="presetNote" class="muted">靜息示意：HR 70、SV 70 mL，CO 約 4.9 L/min。</p>
+
+<div class="grid">
+<div>
+<label for="hr">心率 HR <span class="val" id="hrVal"></span></label>
+<input type="range" id="hr" min="40" max="180" step="1" value="70">
+<label for="sv">每搏輸出量 SV <span class="val" id="svVal"></span></label>
+<input type="range" id="sv" min="25" max="140" step="1" value="70">
+<label for="radius">小動脈半徑（相對基準）<span class="val" id="radiusVal"></span></label>
+<input type="range" id="radius" min="60" max="140" step="1" value="100">
+<label for="compliance">動脈順應性 C <span class="val" id="complianceVal"></span></label>
+<input type="range" id="compliance" min="40" max="250" step="5" value="120">
+<label for="viscosity">血液黏滯度（相對基準）<span class="val" id="viscosityVal"></span></label>
+<input type="range" id="viscosity" min="70" max="150" step="1" value="100">
+</div>
+<div>
+<div class="stats">
+<div class="stat"><div class="n" id="coOut">–</div><div class="u">心輸出量 CO (L/min)</div></div>
+<div class="stat"><div class="n" id="tprOut">–</div><div class="u">總周邊阻力 TPR (mmHg·min/L)</div></div>
+<div class="stat"><div class="n" id="tprDyn">–</div><div class="u">TPR (dyn·s·cm⁻⁵，×80 換算)</div></div>
+<div class="stat"><div class="n" id="mapPred">–</div><div class="u">預測 MAP = CO×TPR (mmHg)</div></div>
+<div class="stat"><div class="n" id="simBp">–</div><div class="u">模擬 SBP/DBP (mmHg)</div></div>
+<div class="stat"><div class="n" id="simPp">–</div><div class="u">模擬脈壓 (mmHg)</div></div>
+<div class="stat"><div class="n" id="tauOut">–</div><div class="u">時間常數 τ = R·C (s)</div></div>
+<div class="stat"><div class="n" id="rRel">–</div><div class="u">相對阻力（Poiseuille）</div></div>
+</div>
+<p class="muted">基準校準（示意）：半徑 100%、黏滯度 100% 時 TPR ≈ 19 mmHg·min/L，使靜息 MAP 約 93 mmHg。真實人體的這些量會互相代償，不會像滑桿一樣獨立變化。</p>
+</div>
+</div>
+</section>
+
+<section class="card">
+<h2>3️⃣ Windkessel 模型：動脈壓力波形模擬</h2>
+<p>兩元件 Windkessel 把大動脈想成一個可膨脹的彈性腔（順應性 C，像電容）加上周邊阻力 R（像電阻）。心臟在收縮期把血打入，彈性腔先儲存一部分、舒張期再慢慢釋放，因此血流在微血管端變得較連續。本站以數值積分（RK4）解這個常微分方程，射血流量用半正弦波形（示意）：</p>
+<p class="formula">C · dP/dt = Q<sub>in</sub>(t) − P / R　　（忽略靜脈壓；Q<sub>in</sub> 僅在射血期非零）</p>
+<canvas id="wave" width="960" height="360" aria-label="動脈壓力波形圖"></canvas>
+<div class="legend"><span><span class="dot" style="background:#f87171"></span>動脈壓力 P(t)</span><span><span class="dot" style="background:#38bdf8"></span>模擬 MAP（波形平均）</span><span>虛線：SBP / DBP 峰谷</span></div>
+<p id="waveNote" class="muted"></p>
+<p>觀察重點：<strong>順應性越低（動脈越僵硬），同樣的每搏輸出量造成越大的脈壓</strong>——收縮壓衝得更高、舒張壓掉得更低，但 MAP 主要由 CO×TPR 決定。心率上升時舒張期縮短，壓力來不及下降，DBP 會被「墊高」。這都是教學模型的定性行為，波形細節（重搏切跡等）未被建模。</p>
+</section>
+
+<section class="card">
+<h2>4️⃣ Poiseuille 定律：為什麼半徑是王道</h2>
+<p>層流通過圓管的阻力與管長、黏滯度成正比，卻與<strong>半徑的四次方成反比</strong>。這是血管收縮／舒張能強力調節血壓與血流分配的物理原因：半徑只縮小一點，阻力就暴增。</p>
+<p class="formula">R = 8ηL / (π r⁴)　→　R ∝ ηL / r⁴　（η 黏滯度、L 管長、r 半徑）</p>
+<canvas id="poiseuille" width="960" height="340" aria-label="相對阻力對半徑曲線"></canvas>
+<div class="legend"><span><span class="dot" style="background:#fbbf24"></span>相對阻力 = 1/r⁴</span><span><span class="dot" style="background:#f87171"></span>目前半徑位置</span></div>
+<table>
+<tr><th>半徑變化</th><th>相對阻力</th><th>直覺</th></tr>
+<tr><td>縮小 10%（r = 0.9）</td><td id="tbl09">–</td><td>阻力已上升約一半以上</td></tr>
+<tr><td>縮小一半（r = 0.5）</td><td id="tbl05">–</td><td>阻力變成 16 倍</td></tr>
+<tr><td>放大 10%（r = 1.1）</td><td id="tbl11">–</td><td>阻力降到約七成</td></tr>
+<tr><td>放大一倍（r = 2）</td><td id="tbl20">–</td><td>阻力只剩 1/16</td></tr>
+</table>
+<p class="muted">注意：Poiseuille 定律假設穩定層流、剛性圓管、牛頓流體。真實血管是彈性的、血流是脈動的、血液是非牛頓流體，所以這是教學近似，但 r⁴ 的陡峭程度在生理上依然關鍵。</p>
+</section>
+
+<section class="card">
+<h2>5️⃣ 壓力反射（baroreflex）：身體的負回饋</h2>
+<p>頸動脈竇與主動脈弓的壓力感受器持續監測動脈壁的牽張。MAP 上升時，腦幹降低交感神經活性、提高迷走神經活性，使心率下降、血管舒張，把壓力拉回設定點附近；MAP 下降時則相反（心率上升、血管收縮）。這是短時間尺度（秒級）的主要血壓調節，長期則由腎臟與體液量主導。</p>
+<p class="formula">示意模型：ΔHR ≈ −k · (MAP − 設定點)，並伴隨 TPR 反向調整（k 為示意增益）</p>
+<div class="grid">
+<div>
+<label for="baroMap">假設 MAP 變化後的值 <span class="val" id="baroMapVal"></span></label>
+<input type="range" id="baroMap" min="50" max="160" step="1" value="93">
+</div>
+<div class="stats" style="grid-template-columns:repeat(3,1fr)">
+<div class="stat"><div class="n" id="baroHr">–</div><div class="u">反射後心率示意 (bpm)</div></div>
+<div class="stat"><div class="n" id="baroTpr">–</div><div class="u">TPR 調整倍率示意</div></div>
+<div class="stat"><div class="n" id="baroDir">–</div><div class="u">反射方向</div></div>
+</div>
+</div>
+<p class="muted"><span class="tag">示意</span> 上面的增益與倍率是為了展示負回饋方向而設的教學數字，不是任何人的生理參數，也不能用來推測臨床反應。失血示意情境中「SV 下降、心率上升、血管收縮」正是這個反射的定性圖像；輸液示意則是前負荷上升使 SV 增加（Frank–Starling 機制的定性示意）。兩者都不是處置建議。</p>
+</section>
+
+<section class="card">
+<h2>6️⃣ 模型限制（誠實標示）</h2>
+<p>・兩元件 Windkessel 忽略了波反射、血管慣性（需要三／四元件模型）、靜脈壓與右心／肺循環。</p>
+<p>・射血流量波形、基準 TPR、順應性與 baroreflex 增益皆為示意校準值，個體差異很大。</p>
+<p>・滑桿讓參數獨立變化；真實人體中 HR、SV、TPR、C 會透過自律神經、荷爾蒙與腎臟互相代償。</p>
+<p>・MAP ≈ DBP + PP/3 在心率很高或很低時誤差變大；真正的 MAP 是波形時間平均（本站波形圖的藍線即如此計算）。</p>
+</section>
+</main>
+<footer>
+<p>⚠️ 非醫療建議：本站僅供教育用途，非醫療建議，不能用於診斷或治療。所有數值皆為示意／教學模型結果。</p>
+<p>血流動力學實驗室（Hemodynamics Lab）・單一 HTML 檔案、無外部相依、可離線使用。</p>
+</footer>
+
+<script>
+"use strict";
+/* ---------- core model (pure functions, exposed for testing) ---------- */
+var R0 = 19; /* baseline TPR mmHg*min/L at radius=1, viscosity=1 (illustrative calibration) */
+function pulsePressure(sbp, dbp){ return sbp - dbp; }
+function meanArterialPressure(sbp, dbp){ return dbp + pulsePressure(sbp, dbp) / 3; }
+function cardiacOutput(hr, svMl){ return hr * svMl / 1000; } /* L/min */
+function totalPeripheralResistance(map, co){ return co > 0 ? map / co : Infinity; }
+function tprDyn(tpr){ return tpr * 80; } /* mmHg*min/L -> dyn*s*cm^-5 */
+function poiseuilleRelative(radiusRatio, lengthRatio, viscosityRatio){
+  var L = (lengthRatio === undefined ? 1 : lengthRatio);
+  var eta = (viscosityRatio === undefined ? 1 : viscosityRatio);
+  return eta * L / Math.pow(radiusRatio, 4);
+}
+function tprFromRadius(radiusRatio, viscosityRatio){
+  return R0 * poiseuilleRelative(radiusRatio, 1, viscosityRatio === undefined ? 1 : viscosityRatio);
+}
+function predictedMAP(hr, svMl, radiusRatio, viscosityRatio){
+  return cardiacOutput(hr, svMl) * tprFromRadius(radiusRatio, viscosityRatio);
+}
+/* Two-element Windkessel: C dP/dt = Qin(t) - P/R, RK4 integration.
+   R given in mmHg*min/L, C in mL/mmHg, SV in mL, HR in bpm. */
+function simulateWindkessel(opts){
+  var hr = opts.hr, sv = opts.sv, R = opts.R, C = opts.C;
+  var cycles = opts.cycles || 8, keepCycles = opts.keepCycles || 3;
+  var T = 60 / hr;                       /* cycle length s */
+  var Ts = Math.min(0.35 * T + 0.05, 0.45 * T); /* ejection duration s (illustrative) */
+  var Rsec = R * 60 / 1000;              /* mmHg*s/mL */
+  var tau = Rsec * C;
+  var qPeak = sv * Math.PI / (2 * Ts);   /* half-sine: integral over Ts = SV */
+  function qin(t){
+    var ph = t % T;
+    return ph < Ts ? qPeak * Math.sin(Math.PI * ph / Ts) : 0;
+  }
+  function deriv(t, P){ return (qin(t) - P / Rsec) / C; }
+  var dt = 0.0005, total = cycles * T, keepFrom = (cycles - keepCycles) * T;
+  var P = opts.p0 || 80, t = 0, series = [];
+  var sbp = -Infinity, dbp = Infinity, sum = 0, n = 0;
+  while (t < total - 1e-12){
+    var k1 = deriv(t, P), k2 = deriv(t + dt/2, P + dt*k1/2),
+        k3 = deriv(t + dt/2, P + dt*k2/2), k4 = deriv(t + dt, P + dt*k3);
+    P += dt * (k1 + 2*k2 + 2*k3 + k4) / 6; t += dt;
+    if (t >= keepFrom){
+      series.push({t: t - keepFrom, p: P, q: qin(t)});
+      if (P > sbp) sbp = P; if (P < dbp) dbp = P; sum += P; n++;
+    }
+  }
+  return {series: series, sbp: sbp, dbp: dbp, pp: sbp - dbp,
+          mapMean: n ? sum / n : NaN, tau: tau, cycleLength: T, ejectionTime: Ts};
+}
+/* Baroreflex illustrative concept model */
+function baroreflex(map, setpoint, baseHr){
+  var sp = (setpoint === undefined ? 93 : setpoint);
+  var hr0 = (baseHr === undefined ? 70 : baseHr);
+  var d = map - sp, gain = 0.9; /* bpm per mmHg, illustrative */
+  var hr = Math.max(35, Math.min(180, hr0 - gain * d));
+  var tprFactor = Math.max(0.55, Math.min(1.8, 1 - 0.008 * d));
+  return {hr: hr, tprFactor: tprFactor, delta: d,
+          direction: d > 2 ? "降壓反射" : (d < -2 ? "升壓反射" : "接近設定點")};
+}
+var PRESETS = {
+  normal:          {hr:70,  sv:70,  radius:100, compliance:120, viscosity:100, note:"靜息示意：HR 70、SV 70 mL，CO 約 4.9 L/min。"},
+  exercise:        {hr:150, sv:110, radius:118, compliance:120, viscosity:100, note:"運動示意：心率與每搏輸出量上升，活動肌肉血管舒張（半徑↑）使 TPR 下降，CO 大幅上升而 MAP 只溫和上升。"},
+  vasoconstriction:{hr:70,  sv:70,  radius:85,  compliance:120, viscosity:100, note:"血管收縮：半徑只縮小 15%，依 r⁴ 定律阻力卻上升約九成，MAP 明顯上升。"},
+  vasodilation:    {hr:80,  sv:75,  radius:115, compliance:120, viscosity:100, note:"血管舒張：半徑放大 15%，阻力降到約六成，MAP 下降（心率代償性微升為示意）。"},
+  stiff:           {hr:70,  sv:70,  radius:100, compliance:55,  viscosity:100, note:"動脈僵硬：順應性減半，MAP 相近但脈壓變寬——SBP 更高、DBP 更低。"},
+  hemorrhage:      {hr:115, sv:30,  radius:92,  compliance:120, viscosity:95,  note:"失血示意（教學模型，非臨床判讀）：回心血量下降使 SV 大幅下降，baroreflex 使心率上升、血管收縮代償，但 CO 與 MAP 仍下降。"},
+  fluid:           {hr:68,  sv:92,  radius:102, compliance:120, viscosity:92,  note:"輸液示意（教學模型，非處置建議）：前負荷上升使 SV 增加（Frank–Starling 定性示意），CO 與 MAP 上升。"}
+};
+var state = {hr:70, sv:70, radius:1.0, compliance:1.2, viscosity:1.0, preset:"normal", baroMap:93};
+function clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+function currentDerived(){
+  var co = cardiacOutput(state.hr, state.sv);
+  var tpr = tprFromRadius(state.radius, state.viscosity);
+  var sim = simulateWindkessel({hr:state.hr, sv:state.sv, R:tpr, C:state.compliance});
+  return {co:co, tpr:tpr, map:co*tpr, sim:sim};
+}
+
+/* ---------- UI ---------- */
+var $ = function(id){ return document.getElementById(id); };
+function fmt(x, d){ return (Math.round(x * Math.pow(10,d)) / Math.pow(10,d)).toFixed(d); }
+function drawWave(sim){
+  var cv = $("wave"); if (!cv) return;
+  var ctx = cv.getContext && cv.getContext("2d"); if (!ctx) return;
+  var W = cv.width, H = cv.height, padL = 56, padR = 16, padT = 18, padB = 34;
+  ctx.clearRect(0,0,W,H);
+  var pMax = Math.max(140, sim.sbp * 1.15), pMin = 0;
+  var tMax = sim.series.length ? sim.series[sim.series.length-1].t : 1;
+  function X(t){ return padL + (W-padL-padR) * t / tMax; }
+  function Y(p){ return padT + (H-padT-padB) * (1 - (p-pMin)/(pMax-pMin)); }
+  ctx.strokeStyle = "#334155"; ctx.fillStyle = "#94a3b8"; ctx.font = "13px system-ui"; ctx.lineWidth = 1;
+  for (var p = 0; p <= pMax; p += 40){
+    ctx.beginPath(); ctx.moveTo(padL, Y(p)); ctx.lineTo(W-padR, Y(p)); ctx.stroke();
+    ctx.fillText(String(p), 14, Y(p)+4);
+  }
+  ctx.fillText("mmHg", 8, padT-4);
+  ctx.fillText("時間（秒，顯示最後 3 個心跳週期）", padL, H-8);
+  function dashed(p, color, label){
+    ctx.strokeStyle = color; ctx.setLineDash([6,5]); ctx.beginPath();
+    ctx.moveTo(padL, Y(p)); ctx.lineTo(W-padR, Y(p)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = color; ctx.fillText(label, W-padR-118, Y(p)-5);
+  }
+  dashed(sim.sbp, "#fca5a5", "SBP " + fmt(sim.sbp,0));
+  dashed(sim.dbp, "#fca5a5", "DBP " + fmt(sim.dbp,0));
+  ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.beginPath();
+  ctx.moveTo(padL, Y(sim.mapMean)); ctx.lineTo(W-padR, Y(sim.mapMean)); ctx.stroke();
+  ctx.fillStyle = "#38bdf8"; ctx.fillText("MAP " + fmt(sim.mapMean,0), W-padR-118, Y(sim.mapMean)-5);
+  ctx.strokeStyle = "#f87171"; ctx.lineWidth = 2.5; ctx.beginPath();
+  sim.series.forEach(function(pt, i){ i ? ctx.lineTo(X(pt.t), Y(pt.p)) : ctx.moveTo(X(pt.t), Y(pt.p)); });
+  ctx.stroke();
+}
+function drawPoiseuille(){
+  var cv = $("poiseuille"); if (!cv) return;
+  var ctx = cv.getContext && cv.getContext("2d"); if (!ctx) return;
+  var W = cv.width, H = cv.height, padL = 56, padR = 16, padT = 18, padB = 36;
+  ctx.clearRect(0,0,W,H);
+  var rMin = 0.55, rMax = 1.45, yMax = 8;
+  function X(r){ return padL + (W-padL-padR) * (r-rMin)/(rMax-rMin); }
+  function Y(v){ return padT + (H-padT-padB) * (1 - Math.min(v,yMax)/yMax); }
+  ctx.strokeStyle = "#334155"; ctx.fillStyle = "#94a3b8"; ctx.font = "13px system-ui"; ctx.lineWidth = 1;
+  [0,1,2,4,6,8].forEach(function(v){
+    ctx.beginPath(); ctx.moveTo(padL, Y(v)); ctx.lineTo(W-padR, Y(v)); ctx.stroke();
+    ctx.fillText(v + "×", 20, Y(v)+4);
+  });
+  [0.6,0.8,1.0,1.2,1.4].forEach(function(r){ ctx.fillText(fmt(r,1), X(r)-8, H-14); });
+  ctx.fillText("半徑比 r（相對基準）", padL, H-0+ -2 + 2 - 2);
+  ctx.strokeStyle = "#fbbf24"; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (var i = 0; i <= 180; i++){
+    var r = rMin + (rMax-rMin)*i/180, v = poiseuilleRelative(r);
+    i ? ctx.lineTo(X(r), Y(v)) : ctx.moveTo(X(r), Y(v));
+  }
+  ctx.stroke();
+  var cur = poiseuilleRelative(state.radius, 1, state.viscosity);
+  ctx.fillStyle = "#f87171"; ctx.beginPath();
+  ctx.arc(X(state.radius), Y(cur), 7, 0, Math.PI*2); ctx.fill();
+  ctx.fillText("目前 " + fmt(cur,2) + "×", Math.min(X(state.radius)+12, W-110), Y(cur)-10);
+}
+function updateBpCalc(){
+  var sbp = clamp(parseFloat($("sbpIn").value) || 0, 0, 400);
+  var dbp = clamp(parseFloat($("dbpIn").value) || 0, 0, 300);
+  $("ppOut").textContent = fmt(pulsePressure(sbp, dbp), 0);
+  $("mapOut").textContent = fmt(meanArterialPressure(sbp, dbp), 1);
+  $("bpText").textContent = fmt(sbp,0) + "/" + fmt(dbp,0);
+}
+function update(){
+  $("hrVal").textContent = state.hr + " bpm";
+  $("svVal").textContent = state.sv + " mL";
+  $("radiusVal").textContent = fmt(state.radius*100,0) + "%";
+  $("complianceVal").textContent = fmt(state.compliance,2) + " mL/mmHg";
+  $("viscosityVal").textContent = fmt(state.viscosity*100,0) + "%";
+  var d = currentDerived();
+  $("coOut").textContent = fmt(d.co, 2);
+  $("tprOut").textContent = fmt(d.tpr, 1);
+  $("tprDyn").textContent = fmt(tprDyn(d.tpr), 0);
+  $("mapPred").textContent = fmt(d.map, 1);
+  $("simBp").textContent = fmt(d.sim.sbp,0) + "/" + fmt(d.sim.dbp,0);
+  $("simPp").textContent = fmt(d.sim.pp, 0);
+  $("tauOut").textContent = fmt(d.sim.tau, 2);
+  $("rRel").textContent = fmt(poiseuilleRelative(state.radius,1,state.viscosity),2) + "×";
+  $("waveNote").textContent = "模擬結果（示意）：SBP " + fmt(d.sim.sbp,0) + " / DBP " + fmt(d.sim.dbp,0) +
+    " mmHg，脈壓 " + fmt(d.sim.pp,0) + "，波形平均 MAP " + fmt(d.sim.mapMean,1) +
+    "（與 CO×TPR = " + fmt(d.map,1) + " 一致，驗證模型能量守恆），τ = R·C = " + fmt(d.sim.tau,2) + " 秒。";
+  drawWave(d.sim); drawPoiseuille();
+  var b = baroreflex(state.baroMap);
+  $("baroMapVal").textContent = state.baroMap + " mmHg（設定點 93）";
+  $("baroHr").textContent = fmt(b.hr, 0);
+  $("baroTpr").textContent = fmt(b.tprFactor, 2) + "×";
+  $("baroDir").textContent = b.direction;
+}
+function syncSliders(){
+  $("hr").value = state.hr; $("sv").value = state.sv;
+  $("radius").value = Math.round(state.radius*100);
+  $("compliance").value = Math.round(state.compliance*100);
+  $("viscosity").value = Math.round(state.viscosity*100);
+}
+function applyPreset(name){
+  var p = PRESETS[name]; if (!p) return false;
+  state.hr = p.hr; state.sv = p.sv; state.radius = p.radius/100;
+  state.compliance = p.compliance/100; state.viscosity = p.viscosity/100;
+  state.preset = name;
+  $("presetNote").textContent = p.note;
+  var btns = document.querySelectorAll("#presetBtns button");
+  for (var i=0;i<btns.length;i++) btns[i].classList.toggle("active", btns[i].getAttribute("data-preset") === name);
+  syncSliders(); update(); return true;
+}
+function bind(){
+  $("sbpIn").addEventListener("input", updateBpCalc);
+  $("dbpIn").addEventListener("input", updateBpCalc);
+  $("hr").addEventListener("input", function(e){ state.hr = +e.target.value; state.preset="custom"; update(); });
+  $("sv").addEventListener("input", function(e){ state.sv = +e.target.value; state.preset="custom"; update(); });
+  $("radius").addEventListener("input", function(e){ state.radius = +e.target.value/100; state.preset="custom"; update(); });
+  $("compliance").addEventListener("input", function(e){ state.compliance = +e.target.value/100; state.preset="custom"; update(); });
+  $("viscosity").addEventListener("input", function(e){ state.viscosity = +e.target.value/100; state.preset="custom"; update(); });
+  $("baroMap").addEventListener("input", function(e){ state.baroMap = +e.target.value; update(); });
+  var btns = document.querySelectorAll("#presetBtns button");
+  for (var i=0;i<btns.length;i++)(function(btn){
+    btn.addEventListener("click", function(){ applyPreset(btn.getAttribute("data-preset")); });
+  })(btns[i]);
+  $("tbl09").textContent = fmt(poiseuilleRelative(0.9),2) + "×";
+  $("tbl05").textContent = fmt(poiseuilleRelative(0.5),0) + "×";
+  $("tbl11").textContent = fmt(poiseuilleRelative(1.1),2) + "×";
+  $("tbl20").textContent = fmt(poiseuilleRelative(2),3) + "×（1/16）";
+}
+bind(); updateBpCalc(); applyPreset("normal");
+
+window.__app = {
+  state: state, presets: PRESETS,
+  pulsePressure: pulsePressure, meanArterialPressure: meanArterialPressure, MAP: meanArterialPressure,
+  cardiacOutput: cardiacOutput, totalPeripheralResistance: totalPeripheralResistance,
+  tprDyn: tprDyn, poiseuilleRelative: poiseuilleRelative, tprFromRadius: tprFromRadius,
+  predictedMAP: predictedMAP, simulateWindkessel: simulateWindkessel,
+  baroreflex: baroreflex, applyPreset: applyPreset, currentDerived: currentDerived,
+  setParams: function(o){
+    if (o.hr !== undefined) state.hr = clamp(o.hr, 40, 180);
+    if (o.sv !== undefined) state.sv = clamp(o.sv, 25, 140);
+    if (o.radius !== undefined) state.radius = clamp(o.radius, 0.6, 1.4);
+    if (o.compliance !== undefined) state.compliance = clamp(o.compliance, 0.4, 2.5);
+    if (o.viscosity !== undefined) state.viscosity = clamp(o.viscosity, 0.7, 1.5);
+    syncSliders(); update(); return state;
+  }
+};
+</script>
+</body>
+</html>
